@@ -84,10 +84,12 @@ func (s *AuthService) RequestOTP(ctx context.Context, phone string) error {
 		s.log.Warn("failed to send SMS", "phone", phone, "error", err)
 	}
 
-	s.log.Info("Successfully generated OTP",
-		slog.String("phone", phone),
-		slog.String("code", code),
-	)
+	// The code itself is a credential: log it only in dev, where there is no real SMS.
+	attrs := []any{slog.String("phone", phone)}
+	if s.isDev {
+		attrs = append(attrs, slog.String("code", code))
+	}
+	s.log.Info("Successfully generated OTP", attrs...)
 
 	return nil
 }
@@ -232,7 +234,10 @@ func (s *AuthService) Login(ctx context.Context, req model.LoginRequest) (*model
 		return nil, errors.New("invalid credentials")
 	}
 
-	s.repo.ResetAttempt(ctx, "rate:login:"+req.Phone)
+	if err := s.repo.ResetAttempt(ctx, "rate:login:"+req.Phone); err != nil {
+		// Not fatal: the counter expires on its own.
+		s.log.Warn("failed to reset login rate limit", "phone", req.Phone, "error", err)
+	}
 	s.log.Info("User logged in via password", "user_id", user.ID)
 	return s.generateTokenPair(ctx, user.ID, string(user.Role))
 }

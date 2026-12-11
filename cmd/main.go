@@ -79,7 +79,7 @@ func main() {
 		Addr:     fmt.Sprintf("%s:%s", cfg.Redis.Host, cfg.Redis.Port),
 		Password: cfg.Redis.Password,
 	})
-	defer rdb.Close()
+	defer func() { _ = rdb.Close() }()
 
 	if err := rdb.Ping(reqCtx).Err(); err != nil {
 		log.ErrorContext(reqCtx, "Redis is not responding to ping", "error", err)
@@ -129,7 +129,7 @@ func main() {
 		authMiddleware(
 			http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
-				json.NewEncoder(w).Encode(map[string]string{"status": "success"})
+				_ = json.NewEncoder(w).Encode(map[string]string{"status": "success"})
 			}),
 		),
 	)
@@ -181,7 +181,7 @@ func (app *application) healthCheckHandler(w http.ResponseWriter, r *http.Reques
 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	w.Write([]byte(`{"status": "available", "system": "RRT Core Structured Logs"}`))
+	_, _ = w.Write([]byte(`{"status": "available", "system": "RRT Core Structured Logs"}`))
 }
 
 func corsMiddleware(next http.Handler, allowedOrigins []string) http.Handler {

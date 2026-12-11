@@ -39,4 +39,3 @@ func RunInTx(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) 
 
 	return nil
 }
-

@@ -42,7 +42,7 @@ func (h *Hub) Run() {
 		h.mu.Lock()
 		for client := range h.clients {
 			if err := client.WriteMessage(websocket.TextMessage, msg); err != nil {
-				client.Close()
+				_ = client.Close()
 				delete(h.clients, client)
 			}
 		}
