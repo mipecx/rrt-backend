@@ -115,7 +115,8 @@ Unit tests cover the auth service (login, OTP, registration, token rotation, rat
 Integration tests for the incident lifecycle run against PostgreSQL with PostGIS. They rebuild the schema from `migrations/` and `scripts/seed.sql`, then check the status transitions, the transaction rollback when a call is already taken, and two dispatchers assigning crews to one call at the same time. They are skipped unless a database is configured:
 
 ```bash
-docker run -d --rm -p 5433:5432 -e POSTGRES_PASSWORD=rrt postgis/postgis:17-3.5
+docker build -t rrt-postgis ./postgres-postgis   # the repo's own image; works on Apple Silicon too
+docker run -d --rm -p 5433:5432 -e POSTGRES_PASSWORD=rrt rrt-postgis
 RRT_TEST_DATABASE_URL=postgres://postgres:rrt@localhost:5433/postgres?sslmode=disable go test ./internal/domain/incidents/...
 ```
 
