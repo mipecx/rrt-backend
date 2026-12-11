@@ -107,6 +107,7 @@ func (r *IncidentRepository) GetActive(ctx context.Context) ([]model.Incident, e
 		FROM incidents i
 		JOIN users u ON i.tourist_id = u.id
 		LEFT JOIN incident_types t ON i.type_id = t.id
+		WHERE i.status <> 'resolved'
 		ORDER BY i.created_at DESC;
 	`
 
