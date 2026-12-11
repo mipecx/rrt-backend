@@ -1,5 +1,7 @@
 # RRT System — Backend Core
 
+[![CI](https://github.com/mipecx/rrt-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/mipecx/rrt-backend/actions/workflows/ci.yml)
+
 Real-time emergency response system backend: tourist and rescuer geolocation, SOS incidents, and incident management.
 
 Go 1.26 · PostgreSQL + PostGIS · Redis · JWT auth · WebSocket
@@ -101,3 +103,22 @@ Broadcasts real-time events:
 ## Configuration
 
 See `.env.example`. In production set a strong `JWT_SECRET` and real SMS gateway credentials.
+
+## Tests
+
+```bash
+go test -race ./...
+```
+
+Unit tests cover the auth service (login, OTP, registration, token rotation, rate limits), JWT middleware and role checks, config validation, the WebSocket hub and the SMS provider.
+
+Integration tests for the incident lifecycle run against PostgreSQL with PostGIS. They rebuild the schema from `migrations/` and `scripts/seed.sql`, then check the status transitions, the transaction rollback when a call is already taken, and two dispatchers assigning crews to one call at the same time. They are skipped unless a database is configured:
+
+```bash
+docker run -d --rm -p 5433:5432 -e POSTGRES_PASSWORD=rrt postgis/postgis:17-3.5
+RRT_TEST_DATABASE_URL=postgres://postgres:rrt@localhost:5433/postgres?sslmode=disable go test ./internal/domain/incidents/...
+```
+
+The test drops and recreates the `public` schema, so never point it at a real database.
+
+CI runs `gofmt`, `go vet`, golangci-lint, all tests with the race detector, including the integration tests on a PostGIS service, and a Docker image build.
